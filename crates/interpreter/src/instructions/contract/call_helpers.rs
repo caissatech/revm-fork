@@ -155,11 +155,19 @@ pub fn load_account_delegated<H: Host + ?Sized>(
     let mut bytecode = account.code.clone().unwrap_or_default();
     let mut code_hash = account.code_hash();
     // New account cost, as account is empty there is no delegated account and we can return early.
-    if create_empty_account && account.is_empty {
-        cost += host
+    // DEBUG: Log for NEWACCOUNT investigation  
+    let account_is_empty = account.is_empty;
+    if create_empty_account && account_is_empty {
+        let new_acc_cost = host
             .gas_params()
             .new_account_cost(is_spurious_dragon, transfers_value);
+        eprintln!("[REVM DEBUG] NEWACCOUNT charged addr={:?} is_empty={} is_spurious={} transfers_value={} cost={}",
+            address, account_is_empty, is_spurious_dragon, transfers_value, new_acc_cost);
+        cost += new_acc_cost;
         return Ok((cost, bytecode, code_hash));
+    } else if create_empty_account {
+        eprintln!("[REVM DEBUG] NEWACCOUNT NOT charged addr={:?} is_empty={} is_spurious={} transfers_value={}",
+            address, account_is_empty, is_spurious_dragon, transfers_value);
     }
 
     // load delegate code if account is EIP-7702
